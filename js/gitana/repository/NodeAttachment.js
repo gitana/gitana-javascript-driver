@@ -33,30 +33,44 @@
         },
 
         /**
-         * Transforms an attachment.
+         * Transforms this attachment and stores the result in another attachment on the same node.
          *
-         * @param targetAttachmentId the attachment ID into which the transformed result should be stored
-         * @param targetMimetype the mimetype for the generated target attachment
-         * @param overwrite whether to overwrite the target attachment
-         * @param config the transformation config
+         * The source attachment is left in place.  The server also writes a backup copy of the
+         * source alongside it, named <code>_&lt;attachmentId&gt;_original</code>, so a node with one
+         * attachment ends up with three once a transformation has run.
          *
-         * The transformation config can look something like this:
+         * Transformation is performed server side and requires image tooling to be available to the
+         * API.  If it is not, the call fails with an HTTP 500.
          *
-            {
-                "width": <int>,
-                "height": <int>,
-                "crop": {
-                    "x": <int>,
-                    "y": <int>,
-                    "width": <int>,
-                    "height": <int>
-                },
-                "scale": {
-                    "x": <float>,
-                    "y": <float>
-                },
-                "rotate": <float>
-            }
+         * @public
+         *
+         * @chained attachment (this)
+         *
+         * @param {String} targetAttachmentId the attachment ID into which the transformed result should be stored
+         * @param {String} targetMimetype the mimetype for the generated target attachment
+         * @param {Boolean} overwrite whether to overwrite the target attachment if it already exists
+         * @param {Object} config the transformation config
+         * @param {Number} [config.width] width of the generated image, in pixels
+         * @param {Number} [config.height] height of the generated image, in pixels
+         * @param {Object} [config.crop] region of the source to crop to
+         * @param {Number} [config.crop.x] left offset of the crop region, in pixels
+         * @param {Number} [config.crop.y] top offset of the crop region, in pixels
+         * @param {Number} [config.crop.width] width of the crop region, in pixels
+         * @param {Number} [config.crop.height] height of the crop region, in pixels
+         * @param {Object} [config.scale] scaling factors applied to the source
+         * @param {Number} [config.scale.x] horizontal scaling factor
+         * @param {Number} [config.scale.y] vertical scaling factor
+         * @param {Number} [config.rotate] rotation to apply, in degrees
+         * @param {Function} callback invoked with the server response once the transformation completes
+         *
+         * @example
+         * // scale a 64x64 image down to a 32x32 thumbnail
+         * node.attachment("original").transform("thumbnail", "image/png", true, {
+         *     "width": 32,
+         *     "height": 32
+         * }, function(response) {
+         *     // this = attachment
+         * });
          */
         transform: function(targetAttachmentId, targetMimetype, overwrite, config, callback)
         {
