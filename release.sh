@@ -42,8 +42,6 @@ git checkout -b "$BRANCH"
 #
 
 npm run build
-#npm run docs
-#npm run docs:publish
 
 
 #
