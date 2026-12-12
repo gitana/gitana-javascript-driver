@@ -232,8 +232,18 @@ It builds the documentation itself, once per target, rather than uploading <code
 <code>latest/</code> and every link would navigate out of the versioned documentation.  So each target gets its own
 build, with its own <code>basePath</code>.
 
-Note that the extensionless page URLs require the origin to resolve a directory to its
-<code>index.html</code> &mdash; an S3 website endpoint, or a CloudFront function that appends it.
+##### Extensionless page URLs
+
+The theme writes every page as a directory with an <code>index.html</code> inside it, and links pages
+without an extension (<code>&hellip;/jsdoc/gitana/nodemap</code>).  CloudFront applies a default root
+object only at the root of a distribution, so against the S3 REST origin every page below the home page
+would answer with <code>NoSuchKey</code>.
+
+A CloudFront function closes that gap, rewriting such URLs to the <code>index.html</code> behind them.
+It is deployed as <code>jsdoc-index</code>, attached on viewer request to the
+<code>/gitana-javascript-driver/*</code> behavior, and its source of record is
+<code>build/cloudfront/append-index-html.js</code> in this repository &mdash; edit it there, then copy it
+into the function and publish.
 
 The bucket defaults to <code>code.cloudcms.com</code> and the CloudFront distribution to
 <code>E1QJ0Z2YA8RCEN</code>; override them with <code>CLOUDCMS_CDN_BUCKET</code> and

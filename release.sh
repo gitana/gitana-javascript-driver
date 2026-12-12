@@ -41,6 +41,8 @@ git checkout -b "$BRANCH"
 # STEP 1: BUILD DRIVER AND JSDOCS
 #
 
+# build twice for some reason (building once sometimes errantly picked up old version #?)
+npm run build
 npm run build
 
 
