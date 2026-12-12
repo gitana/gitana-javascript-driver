@@ -1,6 +1,6 @@
 {
   "name": "gitanajs",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "main": "dist/gitana.js",
   "repository": {
     "type": "git",
@@ -32,6 +32,8 @@
     "pretest:integration": "npm run build",
     "test:integration": "node --test --test-concurrency=1 \"tests/node/integration/*.test.mjs\"",
     "docs": "jsdoc -c jsdoc.conf.json",
+    "docs:serve": "node build/serve-docs.mjs",
+    "docs:publish": "node build/publish-docs.mjs",
     "bump": "node build/bump.mjs",
     "cdn": "node build/publish.mjs"
   }

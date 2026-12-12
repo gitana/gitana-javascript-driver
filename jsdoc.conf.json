@@ -13,7 +13,8 @@
 		"readme"      : "README.md",
 		"recurse"     : true,
 		"template"    : "node_modules/clean-jsdoc-theme/dist",
-		"siteName"    : "Cloud CMS JavaScript Driver"
+		"siteName"    : "Cloud CMS JavaScript Driver",
+		"basePath"    : "/gitana-javascript-driver/latest/jsdoc"
 	},
 
 	"templates" : {

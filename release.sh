@@ -43,6 +43,7 @@ git checkout -b "$BRANCH"
 
 npm run build
 #npm run docs
+#npm run docs:publish
 
 
 #
@@ -76,6 +77,16 @@ git tag "$VERSION"
 
 git push origin "$BRANCH"
 git push origin "$VERSION"
+
+
+#
+# STEP 5: PUBLISH THE API DOCS TO THE CDN
+#
+# After the push on purpose: this writes extra per-version builds into dist/, which
+# "git add dist -f" above would otherwise sweep into the release commit.
+#
+
+npm run docs:publish
 
 
 #

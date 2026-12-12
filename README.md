@@ -177,6 +177,8 @@ include spacing and line breaks that are generous so as to improve code readabil
 | <code>npm test</code> | Builds, then runs the headless test suite |
 | <code>npm run test:integration</code> | Builds, then runs the tests that need a live Cloud CMS server |
 | <code>npm run docs</code> | Builds the API documentation into <code>dist/jsdoc</code> |
+| <code>npm run docs:serve</code> | Serves <code>dist/jsdoc</code> locally for preview |
+| <code>npm run docs:publish</code> | Builds and publishes the API documentation to the CDN |
 | <code>npm run bump</code> | Bumps the patch version in <code>package.json</code> |
 | <code>npm run cdn</code> | Publishes <code>dist</code> to S3 and invalidates CloudFront |
 
@@ -185,23 +187,74 @@ The build dependencies are <a href="https://esbuild.github.io/">esbuild</a>, use
 <a href="https://github.com/ankitskvmdam/clean-jsdoc-theme">clean-jsdoc-theme</a> template, used for the API
 documentation.  There is no Grunt, no Ant and no Java in the toolchain.
 
-The generated documentation includes a client-side search index, which needs to be served over HTTP rather than
-opened from the filesystem:
+#### Previewing the documentation
+
+The documentation has to be served over HTTP; opening <code>dist/jsdoc/index.html</code> from disk gives an
+unstyled page.  clean-jsdoc-theme emits root-absolute URLs for every stylesheet, script and page, and links pages
+as extensionless directories, so from the filesystem those URLs resolve against the root of the disk and nothing
+loads.
+
+The path the site is served at is therefore baked in at build time, as <code>basePath</code> in
+<code>jsdoc.conf.json</code>.  It is set to the canonical published location,
+<code>/gitana-javascript-driver/latest/jsdoc</code>.  <code>npm run docs:serve</code> reads that value and mounts
+the preview at the same prefix, so what you see locally is what production serves:
 
 ````
 npm run docs
-npx serve dist/jsdoc
+npm run docs:serve
 ````
+
+It prints the URL to open, and honours <code>PORT</code> (8777 by default).
 
 ### Releasing
 
-<code>release.sh</code> drives a release: it builds the driver and the docs, commits <code>dist</code> on a release
-branch, publishes to the CDN, tags the repository and then publishes to npm.
+<code>release.sh</code> drives a release: it builds the driver and the docs, publishes the npm package, commits
+<code>dist</code> and <code>node/lib</code> on a release branch, tags and pushes, and then publishes the API
+documentation to the CDN.
 
-The CDN step (<code>npm run cdn</code>, implemented in <code>build/publish.mjs</code>) uploads <code>dist</code> to
+#### Publishing the documentation
+
+<code>npm run docs:publish</code> (<code>build/publish-docs.mjs</code>) uploads the API documentation to
+
+````
+s3://code.cloudcms.com/gitana-javascript-driver/<version>/jsdoc/
+s3://code.cloudcms.com/gitana-javascript-driver/latest/jsdoc/
+````
+
+and then invalidates both paths in CloudFront.  This is what serves
+<a href="http://code.cloudcms.com/gitana-javascript-driver/latest/jsdoc/index.html">the published documentation</a>,
+and it mirrors <code>scripts/publish-docs.mjs</code> in the
+<a href="https://github.com/gitana/cloudcms-javascript-driver">cloudcms-javascript-driver</a> repository.
+
+It builds the documentation itself, once per target, rather than uploading <code>dist/jsdoc</code> twice.  Because
+<code>basePath</code> is baked in at build time, a single build cannot serve both paths: published under
+<code>&lt;version&gt;/</code>, a build made for <code>latest/</code> would load its stylesheet and search index from
+<code>latest/</code> and every link would navigate out of the versioned documentation.  So each target gets its own
+build, with its own <code>basePath</code>.
+
+Note that the extensionless page URLs require the origin to resolve a directory to its
+<code>index.html</code> &mdash; an S3 website endpoint, or a CloudFront function that appends it.
+
+The bucket defaults to <code>code.cloudcms.com</code> and the CloudFront distribution to
+<code>E1QJ0Z2YA8RCEN</code>; override them with <code>CLOUDCMS_CDN_BUCKET</code> and
+<code>CLOUDCMS_CDN_DISTRIBUTION_ID</code>.  Credentials come from the
+<a href="https://aws.amazon.com/cli/">AWS CLI</a>, so with AWS SSO:
+
+````
+export AWS_PROFILE=<profile>
+aws sso login
+npm run docs:publish
+````
+
+They are checked before anything is built or uploaded, so an expired session fails straight away.
+
+#### Publishing the driver
+
+<code>npm run cdn</code> (<code>build/publish.mjs</code>) uploads the built <code>dist</code> to
 <code>s3://&lt;bucket&gt;/gitana-javascript-driver/</code> under both the current version and <code>latest</code>,
-then invalidates CloudFront.  It shells out to the <a href="https://aws.amazon.com/cli/">AWS CLI</a> and reads its
-settings from <code>../settings/__aws.json</code>:
+then invalidates CloudFront.  It is not part of <code>release.sh</code> &mdash; run it by hand when the hosted
+<code>gitana.js</code> needs refreshing.  It shells out to the AWS CLI and reads its settings from
+<code>../settings/__aws.json</code>:
 
 ````json
 {

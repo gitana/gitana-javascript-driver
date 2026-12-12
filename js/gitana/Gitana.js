@@ -765,46 +765,73 @@
          * Authenticates as the supplied user.
          *
          * A user can either be authenticated using username/password credentials or via an authentication code.
+         * The settings pick the flow - supply the fields for exactly one of the following.
          *
          * Authorization Code flow:
          *
-         *   {
+         * ```json
+         * {
          *     "code": "<code>",
          *     "redirectUri": "<redirectUri>"
-         *   }
-
+         * }
+         * ```
+         *
          * Username/password flow:
          *
-         *   {
+         * ```json
+         * {
          *     "username": "<username>",
          *     "password": "<password>"
-         *   }
+         * }
+         * ```
          *
          * Implicit flow:
          *
-         *   {
+         * ```json
+         * {
          *     "accessToken": "<accessToken>",
          *     "redirectUri": "<redirectUri>"
-         *   }
+         * }
+         * ```
          *
          * Using Gitana Ticket from a cookie:
          *
-         *   {
+         * ```json
+         * {
          *     "cookie": true
-         *   }
+         * }
+         * ```
          *
          * Using Gitana Ticket (explicitly provided):
          *
-         *   {
+         * ```json
+         * {
          *     "ticket": "<ticket>"
-         *   }
+         * }
+         * ```
          *
-         * An authentication failure handler can be passed as the final argument
+         * Pass an authentication failure handler as the final argument.  Nothing else runs when
+         * authentication fails - the chain simply stops, without reporting anything, so a caller waiting
+         * on a later <code>then()</code> waits forever.  Settings matching none of the flows above are the
+         * one exception: those throw when no handler was given.
          *
          * @chained platform
          *
-         * @param {Object} settings
-         * @param [Function] authentication failure handler
+         * @param {Object} settings the authentication settings, in one of the forms above
+         * @param {Function} [authFailureHandler] invoked if authentication fails, with the failed HTTP
+         *                   response as its only argument, or <code>{ "message": ... }</code> when the
+         *                   settings match none of the flows above.  <code>this</code> is the platform.
+         *
+         * @example
+         * platform.authenticate({
+         *     "username": "admin",
+         *     "password": "admin"
+         * }, function(err) {
+         *     // this = platform
+         *     console.warn(err);
+         * }).then(function() {
+         *     // authenticated
+         * });
          */
         authenticate: function(settings, authFailureHandler)
         {
